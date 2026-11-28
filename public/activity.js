@@ -1,8 +1,9 @@
+import {validateFoodData} from './pet-food-model.js';
 import {validatePlaces,assertPlaceMutation,newlyUnlocked} from './places-model.js';
 import {validateMahjong,mahjongTitle} from './mahjong-model.js';
 import {assertExerciseMutation} from './exercise-model.js';
 import {validateReimbursements,commonBalance,assertSettledEdit,migrationSummary} from './reimbursements.js';
-export const areas={places:'📍吃喝玩樂',placeVisits:'📍吃喝玩樂',mahjongPlayers:mahjongTitle,mahjongSessions:mahjongTitle,mahjongSettings:mahjongTitle,exercisePlans:'運動',settlements:'帳本',money:'帳本',categories:'分類',recurring:'固定收支',events:'行程',chores:'家務',petProfiles:'寵物資料',petWeights:'體重',petMedications:'用藥計畫',petDoses:'餵藥',petVisits:'就診',petPreventives:'預防針',pets:'飲食觀察',health:'運動',members:'帳戶設定'};
+export const areas={places:'📍吃喝玩樂',placeVisits:'📍吃喝玩樂',mahjongPlayers:mahjongTitle,mahjongSessions:mahjongTitle,mahjongSettings:mahjongTitle,exercisePlans:'運動',settlements:'帳本',money:'帳本',categories:'分類',recurring:'固定收支',events:'行程',chores:'家務',petFoodPurchases:'食品購買',petProfiles:'寵物資料',petWeights:'體重',petMedications:'用藥計畫',petDoses:'餵藥',petVisits:'就診',petPreventives:'預防針',pets:'飲食觀察',health:'運動',members:'帳戶設定'};
 const clone=value=>value==null?null:structuredClone(value);
 export function equal(a,b){
  if(a===b)return true;if(a==null||b==null||typeof a!=='object'||typeof b!=='object')return false;
@@ -35,11 +36,13 @@ export function describe(data,collection,record){
  if(collection==='money')return [record.date,record.title||record.category,'NT$'+Number(record.amount||0).toLocaleString('zh-TW')].filter(Boolean).join(' · ');
  if(collection==='health')return [record.date,person,record.kind==='InBody'?'InBody · '+record.weight+' kg':record.title+' · '+record.minutes+' 分鐘'].filter(Boolean).join(' · ');
  if(collection==='settings')return '共同帳戶餘額與提醒設定';
+ if(collection==='petFoodPurchases')return [record.date,record.brand,record.name,record.flavor,record.totalCost==null?'':'NT$'+Number(record.totalCost).toLocaleString('zh-TW')].filter(Boolean).join(' · ');
  if(collection==='petVisits')return [pet,record.date,record.hospital,'NT$'+Number(record.cost||0).toLocaleString('zh-TW')].filter(Boolean).join(' · ');
  return [pet,record.date,record.title||record.drug||record.item||record.name||(collection==='petWeights'?record.weight+' kg':collection==='members'?record.name:'帳戶設定')].filter(Boolean).join(' · ');
 }
 // 在 mutate 的可重試 callback 中呼叫，與資料一起交給 family_save。
 export function appendActivity(data,before,{id,at,userId,action,summary,restoreOf,importing=false,ledgerMigration=false,reimbursementMigration=false,mahjongImport=false}){
+ validateFoodData(data);
  const member=before.members?.find(x=>x.userId===userId)||data.members?.find(x=>x.userId===userId);if(!member)throw Error('找不到操作者成員身分');
  if(reimbursementMigration)return [{id:id+':reimbursement-migration',at,userId,name:member.name,action:'編輯',area:'帳本',collection:'document',recordId:'reimbursement-migration',summary:migrationSummary,before:null,after:{version:1},systemMigration:true,groupId:id,rootId:id+':reimbursement-migration'}];
  let changes=changesBetween(before,data);
@@ -109,7 +112,7 @@ export function restoreActivity(data,id,userId,{confirm=()=>true,ask=true,entrie
   const list=restored[change.collection]??=[];const index=list.findIndex(x=>recordKey(change.collection,x)===change.id);
   if(target==null){if(index>=0)list.splice(index,1);}else if(index>=0)list[index]=target;else list.splice(Number.isInteger(change.beforeIndex)?Math.min(change.beforeIndex,list.length):list.length,0,target);
  }
- validatePlaces(restored);assertPlaceMutation(data,restored,userId,{restoring:true});validateMahjong(restored);assertExerciseMutation(data,restored,userId);validateReimbursements(restored);if(changes.some(c=>c.collection==='settlements')&&Math.round(commonBalance(restored)*100)<0)throw Error('還原會造成共同帳戶餘額不足，請先補充收入或取消其他補款');for(const k of Object.keys(data))delete data[k];Object.assign(data,restored);
+ validateFoodData(restored);validatePlaces(restored);assertPlaceMutation(data,restored,userId,{restoring:true});validateMahjong(restored);assertExerciseMutation(data,restored,userId);validateReimbursements(restored);if(changes.some(c=>c.collection==='settlements')&&Math.round(commonBalance(restored)*100)<0)throw Error('還原會造成共同帳戶餘額不足，請先補充收入或取消其他補款');for(const k of Object.keys(data))delete data[k];Object.assign(data,restored);
  return true;
 }
 export function changedFields(before,after,prefix=''){

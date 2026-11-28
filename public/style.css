@@ -777,3 +777,42 @@ nav a{font-size:var(--text-md)}
  #ledger-report-period button { grid-column:1/-1; min-height:42px; }
  .ledger-report-entry { gap:9px; }
 }
+
+.pet-food-entry { margin:16px 0; }
+.pet-food-entry>button { display:flex; align-items:center; gap:12px; padding:14px 16px; width:100%; background:var(--surface); color:var(--primary); text-align:left; border:1px solid var(--line-strong); border-radius:14px; }
+.pet-food-entry>button>span { flex:1; min-width:0; }
+.pet-food-entry strong { display:block; font-size:var(--text-lg); }
+.pet-food-entry small { display:block; font-size:var(--text-sm); margin-top:5px; color:var(--muted); }
+.pet-food-page { min-width:0; }
+.pet-food-back { display:inline-block; margin:12px 0; color:var(--primary); text-decoration:none; font-size:var(--text-md); }
+.pet-food-types { display:flex; flex-wrap:wrap; gap:7px; margin:14px 0; }
+.pet-food-types button { border-radius:24px; padding:8px 15px; font-size:var(--text-md); white-space:nowrap; }
+.pet-food-filters { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; align-items:end; }
+.pet-food-filters .field { min-width:0; }
+.pet-food-filters input,.pet-food-filters select { width:100%; min-width:0; }
+.pet-food-row { display:flex; align-items:center; gap:12px; width:100%; padding:15px 0; border:0; border-bottom:1px solid var(--line-strong); border-radius:0; background:var(--transparent); color:var(--text); text-align:left; }
+.pet-food-row>span:first-child { flex:1; min-width:0; }
+.pet-food-row strong { font-size:var(--text-md); display:block; overflow-wrap:anywhere; }
+.pet-food-row small { font-size:var(--text-sm); display:block; color:var(--muted); line-height:1.6; margin-top:5px; overflow-wrap:anywhere; }
+.pet-food-row b { font-size:var(--text-md); max-width:35%; overflow-wrap:anywhere; text-align:right; font-variant-numeric:tabular-nums; }
+.pet-food-quantity { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+.pet-food-quantity .field { min-width:0; }
+.pet-food-modal input,.pet-food-modal select,.pet-food-modal textarea { min-width:0; max-width:100%; }
+.pet-food-modal h3 { font-size:var(--text-lg); overflow-wrap:anywhere; }
+.pet-food-actions { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 24px; }
+.pet-food-delete { border:0; background:var(--transparent); color:var(--danger); font-size:var(--text-md); }
+.pet-food-review { border-top:1px solid var(--line-strong); padding:15px 0; }
+.pet-food-review strong { display:block; font-size:var(--text-md); overflow-wrap:anywhere; }
+.pet-food-review small { display:block; color:var(--muted); font-size:var(--text-sm); margin-top:6px; }
+.pet-food-review p,.pet-food-note { white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--text-md); }
+.pet-food-error { color:var(--danger); font-size:var(--text-sm); }
+@media(max-width:759px) {
+ .pet-food-filters { grid-template-columns:minmax(0,1fr); gap:0; }
+ .pet-food-row { gap:8px; }
+ .pet-food-modal form>[type=submit] { min-height:46px; }
+}
+.pet-food-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+.pet-food-pair .field { min-width:0; }
+.pet-food-pair input,.pet-food-pair select { width:100%; min-width:0; }
+.pet-food-extra { margin:12px 0; padding:10px; }
+.pet-food-modal>.dialog-head { position:sticky; top:0; background:var(--surface); z-index:2; }

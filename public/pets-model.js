@@ -1,7 +1,7 @@
 import {taipeiDate,taipeiTime} from './dates.js';
 import {assertSettledEdit} from './reimbursements.js';
 import {petMedicalCategory,recordAccount} from './ledger-model.js';
-export const petCollections=['petProfiles','petWeights','petMedications','petDoses','petVisits','petPreventives'];
+export const petCollections=['petProfiles','petWeights','petMedications','petDoses','petVisits','petPreventives','petFoodPurchases'];
 export function hydratePets(data){
  for(const k of petCollections)if(!Array.isArray(data[k]))data[k]=[];
  // 舊寵物飲食紀錄依名字建立固定 ID，兩支手機會得到相同對應。
