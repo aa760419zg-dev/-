@@ -1,3 +1,4 @@
+import {writeAppRelease} from './app-release.js';
 import {build} from 'esbuild';
 import {cp,copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
 await mkdir('public/vendor',{recursive:true});
@@ -14,3 +15,5 @@ await Promise.all([
 
 const topology=JSON.parse(await readFile('node_modules/taiwan-atlas/towns-10t.json','utf8'));
 await writeFile('public/vendor/taiwan-topology.js','export default '+JSON.stringify(topology)+';\n');
+
+await writeAppRelease();
