@@ -816,3 +816,14 @@ nav a{font-size:var(--text-md)}
 .pet-food-pair input,.pet-food-pair select { width:100%; min-width:0; }
 .pet-food-extra { margin:12px 0; padding:10px; }
 .pet-food-modal>.dialog-head { position:sticky; top:0; background:var(--surface); z-index:2; }
+
+#place-location-details { margin:12px 0; padding:10px 12px; }
+#place-location-details>summary { font-size:var(--text-sm); }
+#place-links { margin:12px 0; }
+.place-location-help a { display:inline-block; color:var(--primary); font-size:var(--text-sm); margin:8px 4px 0 0; }
+#place-coordinate-label { line-height:1.7; }
+#place-form .sheet-actions [type=submit] { white-space:nowrap; }
+#place-form>label.field { min-width:0; }
+#place-form input,#place-form select { min-width:0; max-width:100%; }
+.place-position-verify { display:inline-block; color:var(--primary); font-size:var(--text-sm); margin:6px 0 0 6px; }
+.place-position-verify[hidden] { display:none; }
