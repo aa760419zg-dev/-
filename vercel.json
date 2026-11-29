@@ -10,6 +10,9 @@
     },
     "api/place-from-link.js": {
       "maxDuration": 15
+    },
+    "api/telegram.js": {
+      "maxDuration": 30
     }
   },
   "headers": [

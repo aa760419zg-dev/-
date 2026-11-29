@@ -1,0 +1,6 @@
+// Connection checks and sends are explicit clicks; opening settings never sends a message.
+export async function telegramAction({section,action,token,fetchImpl=globalThis.fetch}){
+ const status=section.querySelector('[data-telegram-status]'),buttons=[...section.querySelectorAll('[data-telegram-action]')];
+ for(const button of buttons)button.disabled=true;status.textContent=action==='test'?'正在送到你們的群組…':'正在檢查設定…';
+ try{if(!token)throw Error('請先登入家庭 App');const response=await fetchImpl('/api/telegram',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},signal:AbortSignal.timeout(20000),body:JSON.stringify({action})}),result=await response.json();if(!response.ok)throw Error(result.error||'連線暫時有問題，請稍後再試');if(result.configured===false){const names={TELEGRAM_BOT_TOKEN:'機器人密碼',TELEGRAM_CHAT_ID:'群組編號',TELEGRAM_HOME_ID:'家庭編號'};status.textContent='還差：'+result.missing.map(key=>`${names[key]||key}（${key}）`).join('、')+'。請到 Vercel 加上，並重新部署。';}else status.textContent=result.sent?'已送出！到你們的 Telegram 群組看看。':'設定已備妥，可以按「傳送測試通知」。這只確認設定，還沒測試是否送達，也尚未啟用自動提醒。';}catch(error){status.textContent=error.name==='TimeoutError'?'等候逾時，請先查看群組是否已收到，再決定要不要重試。':error.message;}finally{for(const button of buttons)button.disabled=false;}
+}
