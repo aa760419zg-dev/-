@@ -433,12 +433,29 @@ App 回到前景及每五分鐘會檢查新版本，只顯示「重新載入」�
 
 店名搜尋無結果時會嘗試已填地址；未取得位置但表單已有 Google 地圖分享連結時，先解析該連結。這不代表搜尋資料一定收錄每家店，無結果時仍可在同一面板選點，不會保存虛構座標。
 
-### Telegram 通知群（目前先提供連線測試）
+### Telegram 群組通知：每日 00:00 與操作通知
 
-1. 向 Telegram 官方 `@BotFather` 使用 `/newbot` 建立機器人，將它加入你們的通知群；一般傳訊權限即可，不需要管理員或關閉隱私模式。
-2. 在群組傳 `/start@你的機器人帳號`，自行使用 Telegram Bot API `getUpdates` 找到該群組的 `chat.id`（包含負號）。勿分享 Token 或包含 Token 的網址。
-3. 在 Vercel 專案 Environment Variables 的 Production 加入 Secret `TELEGRAM_BOT_TOKEN`（BotFather 給的密碼）與 `TELEGRAM_CHAT_ID`（通知群編號）。
-4. App → 設定 → Telegram 群組通知，複製「家庭編號」，新增環境變數 `TELEGRAM_HOME_ID`。這將伺服器的通知群綁定單一家庭，其他家庭無法借用機器人。以上值都不放進前端或家庭備份。
-5. 儲存環境變數後，在 Vercel Deployments 對最新版本 Redeploy。回到 App 設定按「檢查連線設定」，再按「傳送測試通知」，到群組確認收到訊息。檢查只驗證設定，沒有實際送達保證。
+通知固定送到兩人的群組，使用台灣時區。每天一則當日待辦摘要，即使沒有待辦也會通知。每次成功的 `mutate`，依已儲存操作紀錄的 root 發一則通知：新增、修改、刪除、完成、還原與匯入都包含；同次連動的帳本／寵物變更不重複發送，無變更、儲存失敗與歷史遷移不發送。日常資料仍只由既有 `mutate` 與 `family_save` 寫入；通知清單是獨立的送達狀態，不改家庭文件、計算或操作紀錄。
 
-此批只連接明確點擊後的測試通知，**尚未啟用排程、每日摘要或餵藥提醒**，不會在開啟 App 或設定面板時自動傳訊。API `/api/telegram` 透過 Supabase access token 與 `family_read` 確認家庭成員，對照伺服器設定的家庭編號，且只允許固定測試內容與固定群組。伺服器無狀態實例各有一分鐘冷卻（非跨實例限流）；失敗不自動重試以減少重複訊息。對外送達無法回滾，逾時先查看群組是否收到再重試。測試不改寫家庭文件；本機 `npm start` 同樣提供 API，需在啟動前自行設定環境變數。
+#### 一次性設定
+
+1. 已完成的連線設定可保留：BotFather 建立機器人、加入通知群，在 Vercel Production 設定 `TELEGRAM_BOT_TOKEN`、包含負號的 `TELEGRAM_CHAT_ID`，以及 App 設定面板顯示的 `TELEGRAM_HOME_ID`。機器人不需管理員權限或關閉隱私模式。
+2. 在 Supabase SQL Editor，確認已執行 `supabase/activity.sql`，再執行 **`supabase/telegram.sql`**。腳本可重跑，會新增通知清單與觸發器，不回填舊操作、不更動家庭資料。若尚未有獨立操作紀錄表，須先執行 activity.sql；順序不可相反。
+3. 在 Vercel Production 另外新增兩個 **Secret**：
+   - `SUPABASE_SERVICE_ROLE_KEY`：Supabase 專案 Settings → API Keys 的伺服器密鑰（legacy service_role key；亦可使用伺服器 secret key）。它讓排程在你沒開 App 時讀取待辦。不是前端的 publishable／anon key，絕不可放進 public/config.js、截圖、聊天或版本庫。
+   - `CRON_SECRET`：使用密碼管理員自行產生至少 32 字元的隨機密碼（例如本機 `openssl rand -hex 32`），供 Vercel 證明排程是它發起的。不要使用 Telegram Token，也不用傳給任何人。
+4. 儲存後對最新 Production deployment **Redeploy**，回 App 設定 → Telegram 群組通知 → 檢查連線設定。缺少環境變數或 SQL 時會提示，未完成設定不會聲稱已啟用。測試通知仍可獨立使用。
+5. 做一次新增／完成等操作，確認群組收到一則通知。Vercel → 專案 → Cron Jobs 可檢視排程是否啟用，執行結果看 `/api/telegram-cron` 日誌。勿用含機密的網址分享排程。
+
+`vercel.json` 設定 UTC **`0 16 * * *`**，即台灣次日 **00:00**。Vercel Cron 僅在 Production 自動執行；Hobby 的每日排程精度可能延遲到該小時內，**不能保證準點 00:00**。若需要分鐘級準點，須改用支援該精度的平台或方案。未開 App 仍會發每日摘要，但實際發送時間也受平台與網路影響。
+
+#### 發送內容與可靠性
+
+- 每日摘要沿用既有純函式：當日未餵藥、到期／逾期家務、疫苗驅蟲與回診、待補款、補貨／體重／療程提醒，以及當日共用運動計畫。晚上才出現的個人運動提醒與隨機小任務、已看過回顧，不在凌晨群組摘要中重複顯示。過長內容截短並提示回 App 查看，不將照片或附件傳入 Telegram。
+- `family_activity` 插入與通知入列在同一個資料庫交易內；交易回滾也回滾通知。只處理啟用後的新操作。通知只保留摘要、操作者與時間，沒有 before/after 的完整家庭快照。
+- 成功儲存後，瀏覽器以登入 token 呼叫 `/api/telegram` 的 `operations` 動作喚醒發送。伺服器重新驗證家庭，訊息與目的群組只取伺服器設定／已提交資料。每次最多處理兩筆，未處理的保留清單；每日排程也會補送最多五筆待發通知。關閉 App 太快、網路失敗時，操作通知可能延後到下一次操作或每日排程；不是資料庫 webhook，沒有宣稱關閉 App 也能即時喚醒操作通知。
+- 清單以家庭＋操作 groupId、家庭＋台灣日期去重，透過資料庫鎖定 claim，避免兩支手機或重複排程同時發同一筆。
+- Telegram 明確拒絕的 429／5xx 最多嘗試三次、至少間隔五分鐘，保留待下次操作／排程處理；其他明確拒絕標記失敗。逾時或網路錯誤無法知道是否送達，標記「送達不明」且不自動重送，避免重複。工作程序中斷留下的 sending 兩分鐘後在下次 claim 轉為送達不明。無法跨 Telegram 與資料庫實現絕對 exactly-once；請以群組與 App 實際資料為準。
+- App 會顯示待送、失敗與送達不明數量；通知失敗不回滾已儲存的家庭資料。補發不會產生新的家庭操作紀錄或循環通知。沒有永久保證送達，也不會把 token、群組編號、服務密鑰或 Telegram 原始錯誤回傳前端。
+
+本機 `npm start` 同樣提供 `/api/telegram` 與 `/api/telegram-cron`，需自行設定環境變數；本機不會自動執行 Vercel 排程。單元與資料庫測試使用虛構資料及模擬 Telegram，不會發真實群組訊息。
