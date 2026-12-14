@@ -1,3 +1,4 @@
+import {sharedVisits,opinions} from './place-visits.js';
 import {placesTitle} from './places-model.js';
 import {playerName,mahjongTitle} from './mahjong-model.js';
 import {recurringPreview,expenseLines} from './ledger-model.js';
@@ -16,7 +17,7 @@ export function calendarRecords(data,today,until){
  for(const r of data.chores||[]){for(const h of r.history||[]){const done=choreCompletion(data,h);add('chore','chores',r,done.date,`${r.title} · ${done.name}完成`,false,{member:done.member});}if(r.next>=today)add('chore','chores',r,r.next,`${r.title} · 待處理`,true);else if(r.next)add('chore','chores',r,today,`${r.title} · 已逾期（${r.next}）`,true,{overdue:true});}
  for(const r of data.health||[])add('health','health',r,r.date,`${r.title||r.kind} · ${r.kind==='InBody'?(r.weight+' kg'):(r.minutes+' 分鐘')} · ${who(r)?.name||'未知成員'}`,false,{member:who(r)});
  for(const r of data.mahjong?.sessions||[])add('mahjong','mahjong',r,r.date,Object.entries(r.scores).map(([id,amount])=>playerName(data,data.mahjong.players.find(p=>p.id===id))+' '+(amount>0?'+':'')+Number(amount).toLocaleString('zh-TW')).join('・'));
- for(const r of data.placeVisits||[]){const p=data.places?.find(p=>p.id===r.placeId);if(!p)continue;const names=r.participants.map(id=>{const member=data.members?.find(m=>m.userId===id);return (member?.name||'未知成員')+(r.ratings[id]!==undefined?' ★'+r.ratings[id]:'');}).join(' ');add('places','placeVisits',r,r.date,p.name+' · '+names,false,{searchText:[p.name,p.country,p.city,p.district,r.review||''].join(' ')});}
+ for(const r of sharedVisits(data)){const p=data.places?.find(p=>p.id===r.placeId);if(!p)continue;const names=r.participants.map(id=>{const member=data.members?.find(m=>m.userId===id);return (member?.name||'未知成員')+(r.ratings[id]!==undefined?' ★'+r.ratings[id]:'');}).join(' ');add('places','placeVisits',r,r.date,p.name+' · '+names,false,{searchText:[p.name,p.country,p.city,p.district,...opinions(r).map(([,text])=>text)].join(' ')});}
  return rows;
 }
 export function recordsOnDate(data,date,{today=date,filters=Object.keys(categories)}={}){return calendarRecords(data,today,date).filter(r=>r.date===date&&filters.includes(r.category));}

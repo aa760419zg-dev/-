@@ -1,3 +1,4 @@
+import {sharedVisits} from './place-visits.js';
 import {isTaiwan} from './place-geometry.js';
 const clean=value=>String(value??'').normalize('NFKC').trim().replace(/\s+/g,' ');
 const key=value=>clean(value).toLocaleLowerCase();
@@ -20,7 +21,7 @@ export const overseasCity=(country,city)=>{const name=overseasCountry(country),l
 export const overseasCityKey=place=>JSON.stringify([key(overseasCountry(place.country)),key(overseasCity(place.country,place.city))]);
 export function overseasFootprint(data){
  const countryMap=new Map(),cityMap=new Map(),members=data.members||[],visitsByPlace=new Map();
- for(const visit of data.placeVisits||[]){const list=visitsByPlace.get(visit.placeId)||[];list.push(visit);visitsByPlace.set(visit.placeId,list);}
+ for(const visit of sharedVisits(data)){const list=visitsByPlace.get(visit.placeId)||[];list.push(visit);visitsByPlace.set(visit.placeId,list);}
  for(const place of data.places||[]){if(isTaiwan(place.country))continue;const countryName=overseasCountry(place.country),countryId=key(countryName),cityName=overseasCity(place.country,place.city),cityId=overseasCityKey(place);
  let country=countryMap.get(countryId);if(!country){country={id:countryId,name:countryName,cities:[],placeIds:[],visited:0,wishes:0,together:0,latest:'',photo:null};countryMap.set(countryId,country);}
  let city=cityMap.get(cityId);if(!city){city={id:cityId,name:cityName,country:countryName,rawNames:[],placeIds:[],visited:0,wishes:0,together:0,latest:'',photo:null};cityMap.set(cityId,city);country.cities.push(city);}

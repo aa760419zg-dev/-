@@ -13,3 +13,20 @@ test('必填、座標、類型與連結格式，舊文件相容與備份完整�
 test('自己的評分／再訪可填，對方的不可修改；未參與不能評分，五百字／九張限制',()=>{const d=data();savePlaceVisit(d,visit(),'a');const before=snapshot(d);assert.throws(()=>savePlaceVisit(d,visit('v',{ratings:{a:1}}),'b'),/只能修改自己/);assert.deepEqual(d,before);const after=structuredClone(d);after.placeVisits[0].revisit.a='no';assert.throws(()=>assertPlaceMutation(d,after,'b'),/只能修改自己/);savePlaceVisit(d,visit('v',{ratings:{a:4,b:5},revisit:{a:'yes',b:'maybe'}}),'b',{editing:true});assert.equal(d.placeVisits[0].ratings.a,4);assert.equal(d.placeVisits[0].ratings.b,5);assert.throws(()=>savePlaceVisit(d,visit('other',{participants:['a'],ratings:{b:3}}),'a'),/沒有參與/);for(const extra of [{ratings:{a:6}},{participants:[]},{review:'文'.repeat(501)},{photos:Array(10).fill('h/places/p/x.jpg')}])assert.throws(()=>savePlaceVisit(d,visit('bad',extra),'a'));});
 test('地點摘要：首次／平均／最近意願與待評分、同名50m提醒',()=>{const d=data();d.placeVisits=[visit('early',{date:'2026-01-01',ratings:{a:3},revisit:{a:'no'}}),visit('latest',{ratings:{a:5},revisit:{a:'yes'}})];const s=placeSummary(d,'p');assert.equal(s.first,'2026-01-01');assert.equal(s.count,2);assert.equal(s.members[0].average,4);assert.equal(s.members[0].revisit,'yes');assert.equal(s.members[1].waiting,true);assert.equal(duplicatePlace(d,place('other',{lat:25.07801})).id,'p');assert.equal(duplicatePlace(d,place('far',{lat:25.09})),null);});
 test('刪除地點一併刪除造訪，操作紀錄連動還原與照片引用均保留',()=>{const d=data();d.placeVisits=[visit('v',{ratings:{a:4,b:5},photos:['h/places/p/photo.jpg']})];const before=snapshot(d);deleteRecord(d,'places','p');const logs=appendActivity(d,before,{id:'delete',userId:'a',at});const root=logs.find(e=>e.id===e.rootId);assert.equal(root.area,'📍吃喝玩樂');assert.equal(root.collection,'places');assert.equal(root.changes.length,2);assert.equal(d.placeVisits.length,0);restoreActivity(d,root.id,'a',{entries:logs,ask:false});assert.equal(d.placeVisits[0].photos[0],'h/places/p/photo.jpg');assert.equal(d.placeVisits[0].ratings.b,5);assert.equal(validData(d),true);validatePlaces(d);});
+
+test('合併保留共同評論、照片與各自評分，禁止覆寫他人評論',async()=>{
+ const {groupVisits}=await import('../public/place-visits.js');
+ const d=data();
+ d.placeVisits=[visit('1',{review:'舊心得',photos:['a.jpg']}),visit('2',{ratings:{b:5},reviews:{b:'好吃'},photos:['b.jpg']})];
+ const before=structuredClone(d);
+ groupVisits(d,'p',['1','2'],'group');
+ assertPlaceMutation(before,d,'a');
+ const s=placeSummary(d,'p');
+ assert.equal(s.count,1);
+ assert.equal(s.reviewCount,2);
+ assert.deepEqual(s.photos,['a.jpg','b.jpg']);
+ assert.equal([...districtUnlocks(d).values()][0].count,1);
+ assert.throws(()=>savePlaceVisit(d,visit('2',{ratings:{b:5},reviews:{b:'覆寫'}}),'a'),/只能修改/);
+ groupVisits(d,'p',['1'],null);
+ assert.deepEqual(d,before);
+});

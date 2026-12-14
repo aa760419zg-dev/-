@@ -44,3 +44,60 @@ test('原生儲存能顯示名稱和網址錯誤，而不是被隱藏欄位卡�
 test('定位期間改地址會丟棄舊結果，輸入與草稿保留，不會把舊座標套到新地址',async()=>{let release;const gate=new Promise(r=>release=r),f=fixture({searchGate:gate});try{await f.ui.open();f.q('[name=name]').value='虛構改地址店';f.q('[name=address]').value='舊地址';await f.click('#place-form [type=submit]');f.q('[name=address]').value='新地址';release();await tick();assert.equal(f.d.places.length,0);assert.equal(f.q('[name=lat]').value,'');assert.equal(f.q('[name=address]').value,'新地址');assert.match(f.q('#place-form [role=alert]').textContent,/已變更/);}finally{f.dom.window.close();}});
 test('店名未收錄時會再試已填地址，不讓使用者只停在沒有找到，選好後保留店名',async()=>{const f=fixture({searchByQuery:q=>q.includes('虛構路100號')?[{name:'地址搜尋結果',lat:'25.078',lon:'121.37',display_name:'新北市林口區虛構路100號'}]:[]});try{await f.ui.open();f.q('[name=name]').value='虛構未收錄餐廳';f.q('[name=address]').value='新北市林口區虛構路100號';f.q('#place-search-query').value='新北市 林口區 虛構未收錄餐廳';await f.click('[data-place-search]');for(let i=0;i<30&&!f.q('[data-place-result]');i++)await new Promise(r=>setTimeout(r,100));assert.ok(f.q('[data-place-result]'));assert.equal(f.requests.length,2);assert.equal(new URL(f.requests[1].url).searchParams.get('q'),'新北市林口區虛構路100號');assert.equal(f.d.places.length,0);await f.click('[data-place-result]');assert.equal(f.q('[name=name]').value,'虛構未收錄餐廳');assert.equal(f.d.places.length,0);await f.click('#place-form [type=submit]');assert.equal(f.d.places.length,1);}finally{f.dom.window.close();}});
 test('表單內已有Google分享連結時搜尋會先解析連結，店名查不到也能取得位置',async()=>{const f=fixture({failSearch:true});try{await f.ui.open();f.q('[name=name]').value='虛構未收錄餐廳';f.q('[data-link-url]').value='https://maps.app.goo.gl/virtual';f.q('#place-search-query').value='新北市 林口區 虛構未收錄餐廳';await f.click('[data-place-search]');assert.equal(f.requests.length,1);assert.equal(f.requests[0].url,'/api/place-from-link');assert.equal(f.q('[name=lat]').value,'25.078');assert.equal(f.q('[name=name]').value,'虛構未收錄餐廳');assert.equal(f.d.places.length,0);await f.click('#place-form [type=submit]');assert.equal(f.d.places.length,1);}finally{f.dom.window.close();}});
+
+test('同次到訪各自補評、編輯、同日再訪與可逆合併',async()=>{
+ const f=fixture(),{dom,d,ui,q,click,submit}=f;
+ try{
+  d.places=[p()];
+  ui.openCard('p');
+  await click('[data-place-new-visit=p]');
+  q('[name=review]').value='甲的心得';
+  await submit('#place-visit-form');
+  f.actor('b');
+  await click('[data-place-review]');
+  assert.equal(q('[name=review]').value,'');
+  q('[name=review]').value='乙的心得';
+  await submit('#place-visit-form');
+  await click('[data-place-review]');
+  q('[name=review]').value='乙補充';
+  await submit('#place-visit-form');
+  assert.deepEqual(d.placeVisits[0].reviews,{a:'甲的心得',b:'乙補充'});
+  assert.match(q('#place-card').textContent,/去過 1 次 · 2 則評論/);
+  await click('[data-place-new-visit=p]');
+  await submit('#place-visit-form');
+  assert.match(q('#place-card').textContent,/去過 2 次/);
+  for(const el of dom.window.document.querySelectorAll('[data-merge-id]'))el.checked=true;
+  await click('[data-merge-visits]');
+  assert.match(q('#place-card').textContent,/去過 1 次 · 2 則評論/);
+  await click('[data-split-visit]');
+  assert.match(q('#place-card').textContent,/去過 2 次 · 2 則評論/);
+ }finally{dom.window.close();}
+});
+
+test('補評草稿恢復後保留對方更新的日期、照片和評論',async()=>{
+ const f=fixture();
+ let seed,visit;
+ try{
+  f.d.places=[p()];
+  f.ui.openCard('p');
+  await f.click('[data-place-new-visit=p]');
+  await f.submit('#place-visit-form');
+  visit=f.d.placeVisits[0];
+  await f.click('[data-place-review]');
+  f.q('[name=review]').value='草稿心得';
+  f.w.dispatchEvent(new f.w.Event('pagehide'));
+  seed=storageRows(f.w);
+ }finally{f.dom.window.close();}
+ const g=fixture({storageSeed:seed});
+ try{
+  g.d.places=[p()];
+  g.d.placeVisits=[visit];
+  g.render();await tick();
+  await g.click('[data-place-resume-visit]');
+  assert.equal(g.q('[name=review]').value,'草稿心得');
+  assert.equal(g.q('[name=date]').readOnly,true);
+  Object.assign(visit,{date:'2026-02-01',photos:['new.jpg'],reviews:{b:'另一半'}});
+  await g.submit('#place-visit-form');
+  assert.deepEqual(g.d.placeVisits[0],{...visit,reviews:{a:'草稿心得',b:'另一半'}});
+ }finally{g.dom.window.close();}
+});

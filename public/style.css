@@ -835,3 +835,4 @@ nav a{font-size:var(--text-md)}
 #app-update-notice span { flex:1; min-width:0; }
 #app-update-notice button { font-size:var(--text-md); white-space:nowrap; }
 @media(max-width:759px) { #app-update-notice { bottom:calc(150px + env(safe-area-inset-bottom)); } }
+.place-visit-entry { display:grid; gap:8px; padding:14px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
